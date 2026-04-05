@@ -1,0 +1,10 @@
+tensorflow>=2.10
+numpy
+pandas
+opencv-python
+matplotlib
+flask>=2.3
+flask-cors
+Pillow
+scikit-learn
+gunicorn

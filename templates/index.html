@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BloodScan AI — Early Blood Cancer Detection</title>
+    <meta name="description" content="AI-powered early detection of blood cancer (Acute Lymphoblastic Leukemia) using deep learning on blood cell microscopy images.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <span class="brand-icon">🩸</span>
+            <h2>BloodScan AI</h2>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-page="dashboard" id="navDashboard">
+                <span class="nav-icon">📊</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" class="nav-item" data-page="analysis" id="navAnalysis">
+                <span class="nav-icon">🔬</span>
+                <span>New Analysis</span>
+            </a>
+            <a href="#" class="nav-item" data-page="patients" id="navPatients">
+                <span class="nav-icon">👥</span>
+                <span>Patient Profiles</span>
+            </a>
+            <a href="#" class="nav-item" data-page="history" id="navHistory">
+                <span class="nav-icon">📋</span>
+                <span>Analysis History</span>
+            </a>
+            <a href="#" class="nav-item" data-page="transparency" id="navTransparency">
+                <span class="nav-icon">🔍</span>
+                <span>Model Transparency</span>
+            </a>
+            <a href="#" class="nav-item" data-page="about" id="navAbout">
+                <span class="nav-icon">ℹ️</span>
+                <span>About</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="model-status">
+                <span class="status-dot {% if model_available %}active{% else %}inactive{% endif %}"></span>
+                <span>Model: {% if model_available %}Ready{% else %}Not Trained{% endif %}</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MOBILE HEADER -->
+    <header class="mobile-header">
+        <button class="hamburger" id="menuToggle">☰</button>
+        <h2>🩸 BloodScan AI</h2>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content" id="mainContent">
+
+        <!-- ============ DASHBOARD PAGE ============ -->
+        <section class="page active" id="pageDashboard">
+            <div class="page-header">
+                <h1>Dashboard</h1>
+                <p>Welcome to BloodScan AI — Early Blood Cancer Detection System</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card gradient-purple">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-info">
+                        <h3 id="statPatients">{{ patient_count }}</h3>
+                        <p>Patient Profiles</p>
+                    </div>
+                </div>
+                <div class="stat-card gradient-blue">
+                    <div class="stat-icon">🔬</div>
+                    <div class="stat-info">
+                        <h3 id="statAnalyses">{{ analysis_count }}</h3>
+                        <p>Total Analyses</p>
+                    </div>
+                </div>
+                <div class="stat-card gradient-green">
+                    <div class="stat-icon">🎯</div>
+                    <div class="stat-info">
+                        <h3>{% if metrics %}{{ "%.1f"|format(metrics.validation_accuracy * 100) }}%{% else %}N/A{% endif %}</h3>
+                        <p>Model Accuracy</p>
+                    </div>
+                </div>
+                <div class="stat-card gradient-orange">
+                    <div class="stat-icon">🧬</div>
+                    <div class="stat-info">
+                        <h3>ResNet50</h3>
+                        <p>Architecture</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="card quick-actions">
+                    <h3>Quick Actions</h3>
+                    <div class="actions-grid">
+                        <button class="action-btn" onclick="navigateTo('analysis')">
+                            <span class="action-icon">🔬</span>
+                            <span>New Analysis</span>
+                        </button>
+                        <button class="action-btn" onclick="navigateTo('patients')">
+                            <span class="action-icon">➕</span>
+                            <span>Add Patient</span>
+                        </button>
+                        <button class="action-btn" onclick="navigateTo('history')">
+                            <span class="action-icon">📋</span>
+                            <span>View History</span>
+                        </button>
+                        <button class="action-btn" onclick="navigateTo('transparency')">
+                            <span class="action-icon">🔍</span>
+                            <span>Model Info</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card info-card">
+                    <h3>About Leukemia Detection</h3>
+                    <p>Acute Lymphoblastic Leukemia (ALL) is the most common type of childhood cancer. Early detection significantly improves treatment outcomes.</p>
+                    <p>Our AI model analyzes blood cell microscopy images to distinguish between normal cells (HEM) and cancerous cells (ALL) with high accuracy using deep learning.</p>
+                    <div class="disclaimer-banner">
+                        ⚠️ <strong>Medical Disclaimer:</strong> This tool is for screening purposes only. Always consult a qualified healthcare provider.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ ANALYSIS PAGE ============ -->
+        <section class="page" id="pageAnalysis">
+            <div class="page-header">
+                <h1>New Analysis</h1>
+                <p>Upload a blood cell microscopy image for AI-powered cancer detection</p>
+            </div>
+
+            <div class="analysis-container">
+                <div class="card">
+                    <!-- Patient Selection -->
+                    <div class="form-group">
+                        <label>Select Patient (Optional)</label>
+                        <select id="analysisPatientSelect" class="form-control">
+                            <option value="">— Anonymous Analysis —</option>
+                        </select>
+                    </div>
+
+                    <!-- Upload Area -->
+                    <div class="upload-zone" id="uploadZone">
+                        <div class="upload-placeholder" id="uploadPlaceholder">
+                            <span class="upload-icon-large">📤</span>
+                            <h3>Drop Blood Cell Image Here</h3>
+                            <p>or click to browse files</p>
+                            <span class="upload-formats">Supported: BMP, JPG, PNG, TIFF</span>
+                        </div>
+                        <img id="imagePreview" class="image-preview hidden" alt="Preview">
+                        <input type="file" id="fileInput" accept=".bmp,.jpg,.jpeg,.png,.tif,.tiff" hidden>
+                    </div>
+
+                    <button class="btn btn-primary btn-full" id="analyzeBtn" disabled>
+                        <span class="btn-icon">🚀</span> Analyze Image
+                    </button>
+                </div>
+
+                <!-- Results Panel -->
+                <div class="card results-panel hidden" id="resultsPanel">
+                    <div class="loading-overlay" id="loadingOverlay">
+                        <div class="loader"></div>
+                        <p>AI is analyzing the blood cell image...</p>
+                    </div>
+
+                    <div id="resultsContent" class="hidden">
+                        <h3>📊 Analysis Results</h3>
+
+                        <div class="result-main" id="mainResult">
+                            <div class="result-badge" id="resultBadge">—</div>
+                            <h2 id="resultLabel">Analyzing...</h2>
+                            <p id="resultDescription"></p>
+                        </div>
+
+                        <div class="result-details">
+                            <div class="result-row">
+                                <span class="result-key">Classification</span>
+                                <span class="result-value" id="resultClassification">—</span>
+                            </div>
+                            <div class="result-row">
+                                <span class="result-key">Confidence</span>
+                                <span class="result-value" id="resultConfidence">—</span>
+                            </div>
+                            <div class="result-row">
+                                <span class="result-key">Risk Level</span>
+                                <span class="result-value" id="resultRisk">—</span>
+                            </div>
+                        </div>
+
+                        <div class="probability-bars">
+                            <h4>Class Probabilities</h4>
+                            <div class="prob-item">
+                                <div class="prob-label">
+                                    <span>HEM (Normal)</span>
+                                    <span id="probHem">0%</span>
+                                </div>
+                                <div class="prob-bar">
+                                    <div class="prob-fill green" id="probHemBar" style="width:0%"></div>
+                                </div>
+                            </div>
+                            <div class="prob-item">
+                                <div class="prob-label">
+                                    <span>ALL (Cancer)</span>
+                                    <span id="probAll">0%</span>
+                                </div>
+                                <div class="prob-bar">
+                                    <div class="prob-fill red" id="probAllBar" style="width:0%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="disclaimer-banner">
+                            ⚠️ This result is for screening purposes only. Please consult a qualified hematologist for proper diagnosis and treatment.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ PATIENTS PAGE ============ -->
+        <section class="page" id="pagePatients">
+            <div class="page-header">
+                <h1>Patient Profiles</h1>
+                <p>Manage patient information and track their analysis history</p>
+            </div>
+
+            <div class="card">
+                <div class="section-header">
+                    <h3>Add New Patient</h3>
+                </div>
+                <form id="patientForm" class="patient-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Full Name *</label>
+                            <input type="text" id="patientName" class="form-control" placeholder="Enter patient name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Age</label>
+                            <input type="number" id="patientAge" class="form-control" placeholder="Age" min="0" max="150">
+                        </div>
+                        <div class="form-group">
+                            <label>Gender</label>
+                            <select id="patientGender" class="form-control">
+                                <option value="">Select</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Blood Group</label>
+                            <select id="patientBloodGroup" class="form-control">
+                                <option value="">Select</option>
+                                <option>A+</option><option>A-</option>
+                                <option>B+</option><option>B-</option>
+                                <option>AB+</option><option>AB-</option>
+                                <option>O+</option><option>O-</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Contact</label>
+                            <input type="text" id="patientContact" class="form-control" placeholder="Phone or email">
+                        </div>
+                        <div class="form-group">
+                            <label>Medical History</label>
+                            <input type="text" id="patientHistory" class="form-control" placeholder="Relevant medical history">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <span class="btn-icon">➕</span> Add Patient
+                    </button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="section-header">
+                    <h3>Patient List</h3>
+                    <span class="badge" id="patientCountBadge">0</span>
+                </div>
+                <div id="patientList" class="patient-list">
+                    <p class="empty-state">No patients added yet. Create a patient profile above.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ HISTORY PAGE ============ -->
+        <section class="page" id="pageHistory">
+            <div class="page-header">
+                <h1>Analysis History</h1>
+                <p>View all past analyses and their results</p>
+            </div>
+
+            <div class="card">
+                <div id="historyList" class="history-list">
+                    <p class="empty-state">No analyses performed yet. Go to "New Analysis" to get started.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ TRANSPARENCY PAGE ============ -->
+        <section class="page" id="pageTransparency">
+            <div class="page-header">
+                <h1>Model Transparency</h1>
+                <p>Understanding how our AI model works and its limitations</p>
+            </div>
+
+            <div class="transparency-grid">
+                <div class="card">
+                    <h3>🧠 Model Architecture</h3>
+                    <div class="architecture-diagram">
+                        <div class="arch-block base">ResNet50<br><small>Pre-trained on ImageNet</small></div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-block pool">Global Avg Pool</div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-block dense">Dense 256<br><small>+ BatchNorm + Dropout</small></div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-block dense">Dense 128<br><small>+ Dropout</small></div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-block output">Output<br><small>Sigmoid (0-1)</small></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📊 Training Metrics</h3>
+                    <div id="metricsContent">
+                        {% if metrics %}
+                        <div class="metric-grid">
+                            <div class="metric-item">
+                                <span class="metric-value">{{ "%.2f"|format(metrics.validation_accuracy * 100) }}%</span>
+                                <span class="metric-label">Validation Accuracy</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-value">{{ "%.4f"|format(metrics.validation_loss) }}</span>
+                                <span class="metric-label">Validation Loss</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-value">{{ metrics.total_validation_samples }}</span>
+                                <span class="metric-label">Validation Samples</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-value">{{ metrics.training_date[:10] if metrics.training_date else 'N/A' }}</span>
+                                <span class="metric-label">Training Date</span>
+                            </div>
+                        </div>
+                        {% else %}
+                        <p class="empty-state">Model has not been trained yet. Metrics will appear after training.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📚 Dataset Information</h3>
+                    <table class="info-table">
+                        <tr><td><strong>Dataset</strong></td><td>C-NMC Leukemia Classification</td></tr>
+                        <tr><td><strong>Source</strong></td><td>SBILab, IIIT Delhi & AIIMS New Delhi</td></tr>
+                        <tr><td><strong>Training Images</strong></td><td>~10,661 (7,272 ALL + 3,389 HEM)</td></tr>
+                        <tr><td><strong>Image Format</strong></td><td>BMP microscopy at 128×128</td></tr>
+                        <tr><td><strong>Classes</strong></td><td>ALL (Cancer) vs HEM (Normal)</td></tr>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3>⚠️ Limitations & Transparency</h3>
+                    <ul class="transparency-list">
+                        <li>This model is for <strong>screening purposes only</strong> and must NOT replace professional medical diagnosis.</li>
+                        <li>The model was trained on a specific dataset and may not generalize to all types of blood cell images or equipment.</li>
+                        <li>Image quality, staining method, and magnification can significantly affect accuracy.</li>
+                        <li>Confidence scores represent model certainty, NOT medical probability of disease.</li>
+                        <li>Both false positives and false negatives are possible — always seek clinical validation.</li>
+                        <li>The base ResNet50 model was pre-trained on ImageNet (general images), then fine-tuned on medical data.</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <h3>🔐 Data Privacy</h3>
+                    <ul class="transparency-list">
+                        <li>All uploaded images are processed locally on this server.</li>
+                        <li>No data is sent to external servers or cloud services.</li>
+                        <li>Patient data is stored in a local SQLite database.</li>
+                        <li>Images can be deleted from the uploads folder at any time.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ ABOUT PAGE ============ -->
+        <section class="page" id="pageAbout">
+            <div class="page-header">
+                <h1>About BloodScan AI</h1>
+                <p>Optimized Deep Learning Based Model for Blood Cancer Early Detection</p>
+            </div>
+
+            <div class="about-grid">
+                <div class="card">
+                    <h3>🎯 Project Overview</h3>
+                    <p>BloodScan AI is a major project focused on the early detection of blood cancer (Acute Lymphoblastic Leukemia) using a deep learning-based approach. The system analyzes blood cell microscopy images to classify cells as either normal (HEM) or cancerous (ALL).</p>
+                    <p>Early detection of leukemia is critical for improving patient outcomes. This tool leverages the power of transfer learning with ResNet50 architecture to achieve accurate classification of blood cell images.</p>
+                </div>
+
+                <div class="card">
+                    <h3>🔧 Technology Stack</h3>
+                    <div class="tech-grid">
+                        <div class="tech-item">
+                            <strong>TensorFlow / Keras</strong>
+                            <small>Deep Learning Framework</small>
+                        </div>
+                        <div class="tech-item">
+                            <strong>ResNet50</strong>
+                            <small>Pre-trained CNN Architecture</small>
+                        </div>
+                        <div class="tech-item">
+                            <strong>Flask</strong>
+                            <small>Web Application Framework</small>
+                        </div>
+                        <div class="tech-item">
+                            <strong>OpenCV</strong>
+                            <small>Image Processing</small>
+                        </div>
+                        <div class="tech-item">
+                            <strong>SQLite</strong>
+                            <small>Database</small>
+                        </div>
+                        <div class="tech-item">
+                            <strong>Python</strong>
+                            <small>Programming Language</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📖 How It Works</h3>
+                    <div class="steps-list">
+                        <div class="step">
+                            <span class="step-number">1</span>
+                            <div>
+                                <strong>Image Upload</strong>
+                                <p>Upload a blood cell microscopy image (BMP, JPG, PNG)</p>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <span class="step-number">2</span>
+                            <div>
+                                <strong>Preprocessing</strong>
+                                <p>Image is resized to 128×128 and normalized</p>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <span class="step-number">3</span>
+                            <div>
+                                <strong>AI Analysis</strong>
+                                <p>ResNet50 model extracts features and classifies the cell</p>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <span class="step-number">4</span>
+                            <div>
+                                <strong>Results</strong>
+                                <p>Classification (ALL/HEM) with confidence score is displayed</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
