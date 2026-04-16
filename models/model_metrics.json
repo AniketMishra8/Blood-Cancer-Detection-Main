@@ -1,49 +1,49 @@
 {
-  "validation_loss": 0.6546751856803894,
-  "validation_accuracy": 0.6529191136360168,
+  "validation_loss": 0.31851431727409363,
+  "validation_accuracy": 0.8768749833106995,
   "classification_report": {
     "HEM (Normal)": {
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1-score": 0.0,
-      "support": 648.0
+      "precision": 0.8421052631578947,
+      "recall": 0.7544204322200393,
+      "f1-score": 0.7958549222797927,
+      "support": 509
     },
     "ALL (Cancer)": {
-      "precision": 0.6529191215854312,
-      "recall": 1.0,
-      "f1-score": 0.7900194426441997,
-      "support": 1219.0
+      "precision": 0.8907342657342657,
+      "recall": 0.9340054995417049,
+      "f1-score": 0.9118568232662192,
+      "support": 1091
     },
-    "accuracy": 0.6529191215854312,
+    "accuracy": 0.876875,
     "macro avg": {
-      "precision": 0.3264595607927156,
-      "recall": 0.5,
-      "f1-score": 0.3950097213220998,
-      "support": 1867.0
+      "precision": 0.8664197644460803,
+      "recall": 0.8442129658808721,
+      "f1-score": 0.8538558727730059,
+      "support": 1600
     },
     "weighted avg": {
-      "precision": 0.4263033793318911,
-      "recall": 0.6529191215854312,
-      "f1-score": 0.5158188005266627,
-      "support": 1867.0
+      "precision": 0.8752641642896577,
+      "recall": 0.876875,
+      "f1-score": 0.8749537185149123,
+      "support": 1600
     }
   },
   "confusion_matrix": [
     [
-      0,
-      648
+      384,
+      125
     ],
     [
-      0,
-      1219
+      72,
+      1019
     ]
   ],
-  "model_architecture": "ResNet50 + Transfer Learning",
+  "model_architecture": "VGG19 + Transfer Learning (Two-Phase Fine-Tuned)",
   "image_size": 128,
-  "training_date": "2026-03-29T18:19:44.421585",
-  "total_training_samples": 10674,
-  "total_validation_samples": 1867,
-  "epochs_trained": 6,
+  "training_date": "2026-04-16T18:25:41.489938",
+  "total_training_samples": 9061,
+  "total_validation_samples": 1600,
+  "epochs": "10 + 15 (two-phase)",
   "classes": {
     "0": "HEM (Normal/Healthy)",
     "1": "ALL (Acute Lymphoblastic Leukemia)"

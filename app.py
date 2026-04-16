@@ -43,7 +43,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(SCRIPT_DIR, 'uploads')
 MODEL_DIR = os.path.join(SCRIPT_DIR, 'models')
 DB_DIR = os.path.join(SCRIPT_DIR, 'database')
-MODEL_PATH = os.path.join(MODEL_DIR, 'blood_cancer_model.h5')
+MODEL_PATH = os.path.join(MODEL_DIR, 'leukemia_vgg19_best_model.keras')
 METRICS_PATH = os.path.join(MODEL_DIR, 'model_metrics.json')
 DB_PATH = os.path.join(DB_DIR, 'app.db')
 
@@ -117,25 +117,23 @@ def _build_model_architecture():
     from tensorflow.keras.layers import (
         Dense, Dropout, GlobalAveragePooling2D, BatchNormalization
     )
-    from tensorflow.keras.applications import ResNet50
+    from tensorflow.keras.applications import VGG19
 
-    base_model = ResNet50(
-        weights=None,  # Don't load ImageNet weights, we'll load trained weights
+    base_model = VGG19(
+        weights=None,
         include_top=False,
         input_shape=(IMG_SIZE, IMG_SIZE, 3)
     )
-    # Match the training setup: freeze layers 0-142, unfreeze 143+
-    for layer in base_model.layers[:143]:
+    for layer in base_model.layers[:-8]:
         layer.trainable = False
-    for layer in base_model.layers[143:]:
+    for layer in base_model.layers[-8:]:
         layer.trainable = True
 
     x = base_model.output
     x = GlobalAveragePooling2D()(x)
-    x = BatchNormalization()(x)
     x = Dense(256, activation='relu')(x)
-    x = Dropout(0.5)(x)
     x = BatchNormalization()(x)
+    x = Dropout(0.5)(x)
     x = Dense(128, activation='relu')(x)
     x = Dropout(0.3)(x)
     x = Dense(1, activation='sigmoid')(x)
@@ -157,7 +155,7 @@ def load_model():
         tf = _tf
 
         if not os.path.exists(MODEL_PATH):
-            print(f"  ⚠ Model not found at {MODEL_PATH}")
+            print(f"  [WARNING] Model not found at {MODEL_PATH}")
             print(f"    Run 'python train_model.py' first to train the model.")
             model = None
             return model
@@ -166,28 +164,29 @@ def load_model():
         try:
             model = tf.keras.models.load_model(MODEL_PATH, compile=False)
             model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
-            print(f"  ✓ Model loaded directly from {MODEL_PATH}")
+            print(f"  [OK] Model loaded directly from {MODEL_PATH}")
         except Exception as direct_err:
-            print(f"  ⚠ Direct load failed ({direct_err}), rebuilding architecture...")
-            # Rebuild architecture and load weights only (fixes TF version mismatch)
+            print(f"  [WARNING] Direct load failed ({direct_err}), rebuilding architecture...")
             model = _build_model_architecture()
             model.load_weights(MODEL_PATH)
-            print(f"  ✓ Model loaded via weight transfer from {MODEL_PATH}")
+            print(f"  [OK] Model loaded via weight transfer from {MODEL_PATH}")
 
     except Exception as e:
-        print(f"  ❌ Error loading model: {e}")
+        print(f"  [ERROR] Error loading model: {e}")
         model = None
 
     return model
 
 
 def preprocess_image(image_path):
-    """Preprocess an image for model prediction."""
+    """Preprocess an image for model prediction (VGG19 preprocessing)."""
     img = cv2.imread(image_path)
     if img is None:
         raise ValueError(f"Cannot read image: {image_path}")
     img = cv2.resize(img, (IMG_SIZE, IMG_SIZE))
-    img = img.astype(np.float32) / 255.0
+    img = img.astype(np.float32)
+    # VGG19 expects BGR mean subtraction, NOT /255.0 normalization
+    img = tf.keras.applications.vgg19.preprocess_input(img)
     img = np.expand_dims(img, axis=0)
     return img
 
@@ -304,23 +303,30 @@ def get_model_metrics():
 # ============================================================================
 
 @app.route('/')
-def index():
-    """Main application page."""
-    # Get some stats
-    conn = get_db()
-    patient_count = conn.execute('SELECT COUNT(*) FROM patients').fetchone()[0]
-    analysis_count = conn.execute('SELECT COUNT(*) FROM analyses').fetchone()[0]
-    conn.close()
+@app.route('/<path:path>')
+def serve_react(path=''):
+    """Serve React build in production, or redirect to dev server info."""
+    build_dir = os.path.join(SCRIPT_DIR, 'frontend', 'dist')
+    if os.path.exists(build_dir):
+        # Production: serve React build
+        file_path = os.path.join(build_dir, path)
+        if path and os.path.exists(file_path):
+            return send_from_directory(build_dir, path)
+        return send_from_directory(build_dir, 'index.html')
+    # Dev mode: return helpful message
+    return jsonify({
+        'message': 'React dev server is running on http://localhost:5173',
+        'api': 'Flask API is running here on port 5000'
+    })
 
-    model_available = os.path.exists(MODEL_PATH)
+
+@app.route('/api/metrics')
+def api_metrics():
+    """Return model metrics JSON."""
     metrics = get_model_metrics()
-
-    return render_template('index.html',
-        patient_count=patient_count,
-        analysis_count=analysis_count,
-        model_available=model_available,
-        metrics=metrics
-    )
+    if metrics:
+        return jsonify(metrics)
+    return jsonify({})
 
 
 # ============================================================================
@@ -517,8 +523,8 @@ def get_model_info():
     metrics = get_model_metrics()
 
     info = {
-        'model_name': 'ResNet50 + Transfer Learning',
-        'description': 'A deep learning model based on ResNet50 architecture with transfer learning, '
+        'model_name': 'VGG19 + Transfer Learning',
+        'description': 'A deep learning model based on VGG19 architecture with two-phase transfer learning, '
                        'fine-tuned for binary classification of blood cell microscopy images.',
         'input_size': f'{IMG_SIZE}x{IMG_SIZE}x3',
         'classes': {
@@ -532,12 +538,12 @@ def get_model_info():
             'image_format': 'BMP microscopy images'
         },
         'architecture': {
-            'base_model': 'ResNet50 (pre-trained on ImageNet)',
-            'technique': 'Transfer Learning with frozen base layers',
-            'classifier': 'GlobalAveragePooling → Dense(256) → Dropout → Dense(128) → Dropout → Dense(1, sigmoid)',
-            'optimizer': 'Adam (lr=0.0001)',
+            'base_model': 'VGG19 (pre-trained on ImageNet)',
+            'technique': 'Two-Phase Transfer Learning with fine-tuning',
+            'classifier': 'GlobalAveragePooling -> Dense(256) + BatchNorm + Dropout -> Dense(128) + Dropout -> Dense(1, sigmoid)',
+            'optimizer': 'Adam (Phase 1: lr=0.001, Phase 2: lr=0.00001)',
             'loss_function': 'Binary Crossentropy',
-            'data_augmentation': 'Rotation, shifts, flips, zoom'
+            'data_augmentation': 'Rotation, shifts, flips, zoom, class weights'
         },
         'training_metrics': metrics,
         'model_available': os.path.exists(MODEL_PATH),
@@ -548,8 +554,8 @@ def get_model_info():
             'Always consult a qualified hematologist for proper diagnosis.'
         ],
         'transparency_notes': [
-            'The model uses ResNet50 as a feature extractor, pre-trained on ImageNet.',
-            'Only the classification head is trained on leukemia-specific data.',
+            'The model uses VGG19 as a feature extractor, pre-trained on ImageNet.',
+            'Two-phase training: head first (frozen base), then fine-tuning deeper layers.',
             'Confidence scores represent the model\'s certainty, not medical probability.',
             'False positives and false negatives are possible — clinical validation is essential.'
         ]
@@ -575,14 +581,14 @@ def uploaded_file(filename):
 if __name__ == '__main__':
     init_db()
     print("\n" + "="*60)
-    print("  🩸 Blood Cancer Detection — Web Application")
+    print("  Blood Cancer Detection - Web Application")
     print("="*60)
 
     if os.path.exists(MODEL_PATH):
-        print("  ✓ Trained model found. Loading...")
+        print("  [OK] Trained model found. Loading...")
         load_model()
     else:
-        print("  ⚠ No trained model found.")
+        print("  [WARNING] No trained model found.")
         print("    Run 'python train_model.py' first to train the model.")
         print("    The app will run in DEMO MODE with simulated predictions.")
 
